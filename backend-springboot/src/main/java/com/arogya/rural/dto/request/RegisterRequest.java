@@ -1,6 +1,8 @@
 package com.arogya.rural.dto.request;
 
 import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
@@ -20,7 +22,8 @@ public class RegisterRequest {
     private String email;
 
     @NotBlank
-    @Size(min = 6)
+    // Same rule as change-password and admin reset (PasswordChangeRequest / AdminPasswordResetRequest).
+    @Size(min = 10, max = 72)
     private String password;
 
     @NotBlank
@@ -36,6 +39,9 @@ public class RegisterRequest {
     private String qualification;
     private Integer experienceYears;
     private BigDecimal consultationFee;
+    // Same range as ProfileUpdateRequest.
+    @Min(0)
+    @Max(130)
     private Integer age;
     private String gender;
     private String phone;

@@ -23,7 +23,9 @@ import lombok.NoArgsConstructor;
                 @Index(name = "idx_locations_state", columnList = "state_code,state_name"),
                 @Index(name = "idx_locations_district", columnList = "state_code,district_code,district_name"),
                 @Index(name = "idx_locations_sub_district", columnList = "district_code,sub_district_code,sub_district_name"),
-                @Index(name = "idx_locations_village", columnList = "sub_district_code,village_name")
+                @Index(name = "idx_locations_village", columnList = "sub_district_code,village_name"),
+                // Name lookup used to validate a submitted state/district/taluka/village (LocationService).
+                @Index(name = "idx_locations_village_name", columnList = "village_name,sub_district_name")
         }
 )
 public class Location {

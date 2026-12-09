@@ -1,3 +1,4 @@
+import { useLocale } from '../state/LocaleContext';
 import LocalizedText from './LocalizedText';
 import React from 'react';
 import clsx from 'clsx';
@@ -98,6 +99,7 @@ export function NavItem({ item, unread, onNavigate }) {
 }
 
 export default function Sidebar({ role, unread = 0 }) {
+  const { translate } = useLocale();
   const { user, logout } = useAuth();
   const items = navConfig[role] || navConfig.patient;
 
@@ -107,7 +109,7 @@ export default function Sidebar({ role, unread = 0 }) {
       <div className="px-2">
         <Brand />
       </div>
-      <nav aria-label="Main" className="mt-7 flex flex-1 flex-col gap-5 overflow-y-auto">
+      <nav aria-label={translate('Main')} className="mt-7 flex flex-1 flex-col gap-5 overflow-y-auto">
         {groupNav(items).map(([group, groupItems]) => (
           <div key={group}>
             <p className="mb-1.5 px-3 text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-slate-400">

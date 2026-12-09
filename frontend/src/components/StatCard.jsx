@@ -1,4 +1,5 @@
 import React from 'react';
+import LocalizedText from './LocalizedText';
 import { Link } from 'react-router-dom';
 import clsx from 'clsx';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
@@ -17,7 +18,7 @@ export default function StatCard({ label, value, delta, hint, icon: Icon, color,
   const body = (
     <>
       <div className="flex items-start justify-between gap-3">
-        <p className="text-sm font-medium text-slate-600">{label}</p>
+        <p className="text-sm font-medium text-slate-600"><LocalizedText text={label} /></p>
         {Icon && (
           <span className={clsx('flex h-8 w-8 items-center justify-center rounded-md', color || 'bg-paper-sunken text-slate-600')}>
             <Icon size={16} strokeWidth={1.9} aria-hidden="true" />

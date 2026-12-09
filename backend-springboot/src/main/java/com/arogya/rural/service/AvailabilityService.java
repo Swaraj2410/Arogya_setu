@@ -37,6 +37,7 @@ public class AvailabilityService {
     private final ResponseMapper responseMapper;
     private final com.arogya.rural.repository.DoctorLeaveRepository leaves;
     private final com.arogya.rural.config.ClinicTime clinicTime;
+    private final LocationService locationService;
 
     @Transactional(readOnly = true)
     public List<AvailabilityResponse> listAvailability(
@@ -106,6 +107,11 @@ public class AvailabilityService {
         if (availabilityRepository.existsByDoctorIdAndAvailableDateAndStartTime(doctorId, availableDate, startTime)) {
             throw new ConflictException("Availability slot already exists");
         }
+        // A doctor cannot be in two places at once: reject any time range that overlaps an active visit.
+        if (availabilityRepository.existsOverlapping(doctorId, availableDate, startTime, endTime)) {
+            throw new ConflictException("This time overlaps another visit you have published for that date");
+        }
+        locationService.requireValidHierarchy(request.getState(), request.getDistrict(), request.getTaluka(), request.getVillage());
 
         DoctorAvailability availability = new DoctorAvailability();
         availability.setDoctor(doctor);

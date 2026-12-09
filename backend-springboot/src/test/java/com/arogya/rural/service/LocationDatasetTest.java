@@ -3,6 +3,7 @@ package com.arogya.rural.service;
 import com.arogya.rural.entity.Location;
 import com.arogya.rural.repository.LocationImportRepository;
 import com.arogya.rural.repository.LocationRepository;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -37,6 +38,7 @@ class LocationDatasetTest {
     @TempDir Path directory;
 
     @BeforeEach
+    @AfterEach // leave the shared test database without location rows: other tests rely on an empty table
     void reset() {
         imports.deleteAll();
         locations.deleteAll();

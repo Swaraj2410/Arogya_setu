@@ -162,12 +162,16 @@ def test_retry_count_comes_from_the_service_settings():
 
 def test_concurrency_cap_returns_busy_when_no_slot_frees_in_time():
     async def scenario():
-        client, _ = client_with("slow", '{"ok": true}')
+        client, calls = client_with("slow", '{"ok": true}')
         cfg = settings(GEMINI_MAX_CONCURRENCY=1, GEMINI_RETRIES=0)
+        # The first call keeps the only slot for the whole test: its timeout is far longer than the test and it is
+        # cancelled at the end. (A short timeout let it free the slot early on a slow CI runner.)
         first = asyncio.create_task(gemini_client.generate_json(
-            client, model="m", system="s", input="i", schema={}, model_cls=Answer, timeout=0.3, label="a",
+            client, model="m", system="s", input="i", schema={}, model_cls=Answer, timeout=30, label="a",
             settings=cfg))
-        await asyncio.sleep(0.01)
+        # Wait until the first call holds the slot (its request has started) instead of guessing with a sleep.
+        while not calls:
+            await asyncio.sleep(0)
         with pytest.raises(gemini_client.GeminiUnavailable) as failure:
             await gemini_client.generate_json(client, model="m", system="s", input="i", schema={},
                                               model_cls=Answer, timeout=0.05, label="b", settings=cfg)

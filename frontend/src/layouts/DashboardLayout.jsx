@@ -1,3 +1,4 @@
+import { useLocale } from '../state/LocaleContext';
 import React, { useEffect, useState } from 'react';
 import clsx from 'clsx';
 import { NavLink, useLocation } from 'react-router-dom';
@@ -29,6 +30,7 @@ function useUnreadCount(userId) {
 }
 
 export default function DashboardLayout({ role, title, subtitle, children }) {
+  const { translate } = useLocale();
   const { user, logout } = useAuth();
   const { pathname } = useLocation();
   const unread = useUnreadCount(user?.id);
@@ -51,7 +53,7 @@ export default function DashboardLayout({ role, title, subtitle, children }) {
         </main>
       </div>
 
-      <nav aria-label="Primary" className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 px-2 pt-1.5 backdrop-blur lg:hidden">
+      <nav aria-label={translate('Primary')} className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 px-2 pt-1.5 backdrop-blur lg:hidden">
         <div className="mx-auto grid max-w-md grid-cols-5 gap-1">
           {primary.map((item) => {
             const Icon = item.icon;
@@ -96,7 +98,7 @@ export default function DashboardLayout({ role, title, subtitle, children }) {
       </nav>
 
       <Sheet id="mobile-navigation" open={moreOpen} onClose={() => setMoreOpen(false)} title="Menu">
-        <nav aria-label="All destinations" className="space-y-4 pb-4">
+        <nav aria-label={translate('All destinations')} className="space-y-4 pb-4">
           {groupNav(items).map(([group, groupItems]) => (
             <div key={group}>
               <p className="mb-1 px-3 text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-slate-400"><LocalizedText text={group} /></p>

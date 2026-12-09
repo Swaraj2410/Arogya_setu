@@ -1,3 +1,4 @@
+import { useLocale } from '../state/LocaleContext';
 import LocalizedText from '../components/LocalizedText';
 import { apiError } from '../utils/apiError';
 import DoctorVerificationPanel from '../components/DoctorVerificationPanel';
@@ -32,6 +33,7 @@ import { formatDate, formatTime, getLocalDateISO, getPatientName, sortAppointmen
 const today = getLocalDateISO();
 
 export default function DoctorDashboard() {
+  const { translate } = useLocale();
   const { user } = useAuth();
   const features = useFeatures();
   const [verificationStatus, setVerificationStatus] = useState(null);
@@ -419,7 +421,7 @@ export default function DoctorDashboard() {
         </SectionCard>
       </section>
 
-      <nav aria-label="Quick Actions" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <nav aria-label={translate('Quick Actions')} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {[
           { to: '/doctor/schedule', icon: MapPinned, title: 'Add Village Visit', text: 'Publish state, district, taluka, village, date, and time.' },
           { to: '/appointments', icon: CalendarCheck, title: 'View Appointments', text: 'Today, upcoming, completed, and cancelled.' },

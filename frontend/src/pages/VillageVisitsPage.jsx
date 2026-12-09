@@ -241,7 +241,7 @@ export default function VillageVisitsPage({ mode }) {
               </label>
               <div className="sm:col-span-2">
                 <Button type="submit" icon={Plus} loading={saving} disabled={saving || !hasCompleteLocation(form)}>
-                  {saving ? 'Publishing...' : 'Publish Schedule'}
+                  <LocalizedText text={saving ? 'Publishing...' : 'Publish Schedule'} />
                 </Button>
               </div>
             </form>
@@ -249,19 +249,19 @@ export default function VillageVisitsPage({ mode }) {
 
           <Card className="p-5">
             <p className="text-sm font-semibold text-brand-700"><LocalizedText text="Preview" /></p>
-            <h3 className="mt-2 font-display text-2xl font-semibold text-slate-950">You are planning to visit</h3>
+            <h3 className="mt-2 font-display text-2xl font-semibold text-slate-950"><LocalizedText text="You are planning to visit" /></h3>
             <div className="mt-5 rounded-lg border border-field-100 bg-field-50 p-4">
               <p className="flex items-center gap-2 font-semibold text-field-700">
                 <MapPinned size={18} aria-hidden="true" />
-                {formatLocation(form, 'Select village location')}
+                {formatLocation(form, translate('Select village location'))}
               </p>
               <p className="mt-3 text-sm text-slate-700">{formatDate(form.availableDate)}</p>
               <p className="text-sm text-slate-700">
-                {form.startTime ? formatTime(form.startTime) : 'Start time'} - {form.endTime ? formatTime(form.endTime) : 'End time'}
+                {form.startTime ? formatTime(form.startTime) : translate('Start time')} - {form.endTime ? formatTime(form.endTime) : translate('End time')}
               </p>
             </div>
             <p className="mt-4 text-sm leading-6 text-slate-600">
-              Check the village and timing before publishing. Patients use this schedule for bookings.
+              <LocalizedText text="Check the village and timing before publishing. Patients use this schedule for bookings." />
             </p>
           </Card>
         </section>

@@ -39,6 +39,24 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener('arogya:unauthorized', handleUnauthorized);
   }, []);
 
+  // Keep every open tab in step with the others: the "storage" event fires in the OTHER tabs when one tab logs out
+  // (token removed) or logs in as someone else (token replaced).
+  useEffect(() => {
+    const handleStorage = (event) => {
+      if (event.key !== 'shr-token' && event.key !== null) return; // null = localStorage.clear()
+      const token = localStorage.getItem('shr-token');
+      if (!token) {
+        setAuthToken(null);
+        setUser(null);
+        return;
+      }
+      setAuthToken(token);
+      meApi().then(setUser).catch(() => { setAuthToken(null); setUser(null); });
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
+
   useEffect(() => {
     if (user) localStorage.setItem('shr-user', JSON.stringify(user));
     else localStorage.removeItem('shr-user');

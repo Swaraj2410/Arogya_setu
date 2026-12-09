@@ -1,3 +1,4 @@
+import { useLocale } from '../state/LocaleContext';
 import React, { useEffect, useRef } from 'react';
 import clsx from 'clsx';
 import { X } from 'lucide-react';
@@ -8,6 +9,7 @@ import LocalizedText from './LocalizedText';
  * Escape closes it, and focus returns to the element that opened it.
  */
 export default function Sheet({ open, onClose, title, children, side = 'bottom', id }) {
+  const { translate } = useLocale();
   const ref = useRef(null);
   const opener = useRef(null);
   useEffect(() => {
@@ -28,7 +30,7 @@ export default function Sheet({ open, onClose, title, children, side = 'bottom',
     <dialog
       ref={ref}
       id={id}
-      aria-label={typeof title === 'string' ? title : undefined}
+      aria-label={typeof title === 'string' ? translate(title) : undefined}
       onCancel={(event) => { event.preventDefault(); onClose(); }}
       onClick={(event) => { if (event.target === ref.current) onClose(); }}
       className={clsx(
@@ -46,7 +48,7 @@ export default function Sheet({ open, onClose, title, children, side = 'bottom',
           {side === 'bottom' && <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line" aria-hidden="true" />}
           <div className="mb-3 flex items-center justify-between gap-3">
             <h2 className="text-base font-semibold text-slate-950">{typeof title === 'string' ? <LocalizedText text={title} /> : title}</h2>
-            <button type="button" onClick={onClose} aria-label="Close" className="flex h-10 w-10 items-center justify-center rounded-md text-slate-600 hover:bg-paper-sunken">
+            <button type="button" onClick={onClose} aria-label={translate('Close')} className="flex h-10 w-10 items-center justify-center rounded-md text-slate-600 hover:bg-paper-sunken">
               <X size={18} aria-hidden="true" />
             </button>
           </div>

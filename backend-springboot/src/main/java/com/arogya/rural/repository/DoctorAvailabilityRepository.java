@@ -3,6 +3,7 @@ package com.arogya.rural.repository;
 import com.arogya.rural.entity.DoctorAvailability;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -45,6 +46,15 @@ public interface DoctorAvailabilityRepository extends JpaRepository<DoctorAvaila
 
     java.util.List<DoctorAvailability> findByAvailableDateBetween(LocalDate from, LocalDate to);
     boolean existsByDoctorIdAndAvailableDateAndStartTime(Long doctorId, LocalDate availableDate, LocalTime startTime);
+
+    /** An active (not cancelled) visit of the doctor that shares any minute with [startTime, endTime). */
+    @Query("""
+            select count(a) > 0 from DoctorAvailability a
+            where a.doctor.id = :doctorId and a.availableDate = :date and a.status <> 'cancelled'
+              and a.startTime < :endTime and a.endTime > :startTime
+            """)
+    boolean existsOverlapping(@Param("doctorId") Long doctorId, @Param("date") LocalDate date,
+                              @Param("startTime") LocalTime startTime, @Param("endTime") LocalTime endTime);
 
     Optional<DoctorAvailability> findByDoctorIdAndAvailableDateAndStartTime(Long doctorId, LocalDate availableDate, LocalTime startTime);
 }

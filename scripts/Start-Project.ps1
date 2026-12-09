@@ -4,8 +4,8 @@ $projectRoot=Split-Path $PSScriptRoot -Parent
 $runtime=Join-Path $projectRoot '.local-runtime'
 New-Item -ItemType Directory -Path $runtime -Force | Out-Null
 $registry=Join-Path $runtime 'processes.json'
-$owned=@()
-if(Test-Path -LiteralPath $registry) {$owned=@(Get-Content -LiteralPath $registry -Raw | ConvertFrom-Json)}
+. (Join-Path $PSScriptRoot 'ProcessRegistry.ps1')
+$owned=@(Read-ProcessRegistry $registry)
 if(-not (Get-Command npm.cmd -ErrorAction SilentlyContinue)) {throw 'Install Node.js and npm, then retry.'}
 if(-not $env:JAVA_HOME -and (Test-Path -LiteralPath 'C:\Program Files\Java\jdk-21')) {$env:JAVA_HOME='C:\Program Files\Java\jdk-21'}
 if(-not $env:JAVA_HOME -or -not (Test-Path -LiteralPath (Join-Path $env:JAVA_HOME 'bin\java.exe'))) {throw 'Set JAVA_HOME to your Java 17+ installation.'}
@@ -27,8 +27,8 @@ foreach($service in $services) {
  $runner=Join-Path $PSScriptRoot 'Run-Service.ps1'
  $arguments='-NoProfile -ExecutionPolicy Bypass -File "'+$runner+'" -Service '+$service.Name
  $process=Start-Process powershell.exe -ArgumentList $arguments -WorkingDirectory $projectRoot -WindowStyle Hidden -RedirectStandardOutput (Join-Path $runtime ($service.Name+'.log')) -RedirectStandardError (Join-Path $runtime ($service.Name+'.error.log')) -PassThru
- $owned+=@{Name=$service.Name;Id=$process.Id;Started=$process.StartTime.ToUniversalTime().ToString('o')}
- ConvertTo-Json -InputObject @($owned) | Set-Content -LiteralPath $registry
+ $owned+=[pscustomobject]@{Name=$service.Name;Id=$process.Id;Started=$process.StartTime.ToUniversalTime().ToString('o')}
+ Write-ProcessRegistry $registry $owned
  $ready=$false
  for($attempt=0;$attempt -lt 60;$attempt++) {
   Start-Sleep -Seconds 2

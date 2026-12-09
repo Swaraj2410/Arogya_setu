@@ -1,3 +1,4 @@
+import { useLocale } from '../state/LocaleContext';
 import LocalizedText from '../components/LocalizedText';
 import { apiError } from '../utils/apiError';
 import React, { useState } from 'react';
@@ -10,6 +11,7 @@ import { useAuth } from '../state/AuthContext';
 import heroImage from '../assets/rural-care-hero.png';
 
 export default function LoginPage() {
+  const { translate } = useLocale();
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -40,7 +42,7 @@ export default function LoginPage() {
         <img src={heroImage} alt="Rural healthcare visit" className="absolute inset-0 h-full w-full object-cover object-[50%_40%] opacity-70" />
         <div className="absolute inset-0 bg-gradient-to-t from-brand-950 via-brand-950/50 to-brand-950/10" aria-hidden="true" />
         <div className="relative flex h-full flex-col justify-between p-10 text-white">
-          <Link to="/" aria-label="Arogya Rural home" className="w-fit rounded-lg bg-paper/95 px-3 py-2">
+          <Link to="/" aria-label={translate('Arogya Rural home')} className="w-fit rounded-lg bg-paper/95 px-3 py-2">
             <Brand />
           </Link>
           <div>
@@ -69,7 +71,7 @@ export default function LoginPage() {
       <div className="flex min-h-screen flex-col">
         <div className="bg-brand-950 px-4 pb-8 pt-4 text-white lg:hidden">
           <div className="flex items-center justify-between gap-2">
-            <Link to="/" aria-label="Arogya Rural home" className="rounded-lg bg-paper/95 px-2 py-1.5"><Brand /></Link>
+            <Link to="/" aria-label={translate('Arogya Rural home')} className="rounded-lg bg-paper/95 px-2 py-1.5"><Brand /></Link>
           </div>
           <p className="mt-6 font-display text-2xl font-semibold leading-snug">
             <LocalizedText text="See doctor visits, appointments and records." />
@@ -113,13 +115,13 @@ export default function LoginPage() {
                     value={form.password}
                     onChange={(event) => setForm((current) => ({ ...current, password: event.target.value }))}
                     className="field-control h-12 pl-10 pr-12"
-                    placeholder="Enter password"
+                    placeholder={translate('Enter password')}
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((value) => !value)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-label={translate(showPassword ? 'Hide password' : 'Show password')}
                     aria-pressed={showPassword}
                     className="absolute right-1 top-1 flex h-10 w-10 items-center justify-center rounded-md text-slate-500 hover:text-slate-900"
                   >
@@ -129,7 +131,7 @@ export default function LoginPage() {
               </div>
               {error && <p role="alert" className="rounded-md border border-danger-600/20 bg-danger-50 px-3 py-2 text-sm font-medium text-danger-700">{error}</p>}
               <Button type="submit" size="lg" className="w-full" loading={loading} disabled={loading}>
-                {loading ? 'Signing in...' : 'Sign in'}
+                <LocalizedText text={loading ? 'Signing in...' : 'Sign in'} />
               </Button>
             </form>
 
@@ -150,7 +152,7 @@ export default function LoginPage() {
             </div>
 
             <p className="mt-6 border-t border-line pt-5 text-sm text-slate-600">
-              New to Arogya Rural?{' '}
+              <LocalizedText text="New to Arogya Rural?" />{' '}
               <Link to="/register" className="font-semibold text-brand-800 hover:text-brand-900"> <LocalizedText text="Create account" /> </Link>
             </p>
           </section>

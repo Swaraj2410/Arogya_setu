@@ -1,3 +1,4 @@
+import { useLocale } from '../state/LocaleContext';
 import LocalizedText from './LocalizedText';
 import React from 'react';
 import { Bell, LogOut, Menu } from 'lucide-react';
@@ -14,6 +15,7 @@ const HOME_PATHS = ['/patient', '/doctor', '/admin'];
  * The unread count is fetched once by DashboardLayout and passed in, so the sidebar and this bar share one request.
  */
 export default function TopBar({ title, subtitle, unread = 0, onOpenMenu, menuOpen = false }) {
+  const { translate } = useLocale();
   const { user, logout } = useAuth();
   const { pathname } = useLocation();
   const isHome = HOME_PATHS.includes(pathname);
@@ -24,7 +26,7 @@ export default function TopBar({ title, subtitle, unread = 0, onOpenMenu, menuOp
     <header className="sticky top-0 z-30 -mx-3 border-b border-line bg-paper/90 px-3 py-3 backdrop-blur supports-[backdrop-filter]:bg-paper/75 sm:-mx-5 sm:px-5 lg:mx-0 lg:px-0">
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <Link to={user?.role ? `/${user.role}` : '/'} className="shrink-0 lg:hidden" aria-label="Arogya Rural home">
+          <Link to={user?.role ? `/${user.role}` : '/'} className="shrink-0 lg:hidden" aria-label={translate('Arogya Rural home')}>
             <Brand compact />
           </Link>
           <div className="min-w-0">
@@ -44,8 +46,8 @@ export default function TopBar({ title, subtitle, unread = 0, onOpenMenu, menuOp
           </div>
           <Link
             to="/notifications"
-            title="Notifications"
-            aria-label="Notifications"
+            title={translate('Notifications')}
+            aria-label={translate('Notifications')}
             className="relative flex h-10 w-10 items-center justify-center rounded-md border border-line bg-white text-slate-700 hover:border-line-strong hover:text-slate-950"
           >
             <Bell size={18} aria-hidden="true" />
@@ -62,15 +64,15 @@ export default function TopBar({ title, subtitle, unread = 0, onOpenMenu, menuOp
           <button
             type="button"
             onClick={logout}
-            title="Logout"
-            aria-label="Logout"
+            title={translate('Logout')}
+            aria-label={translate('Logout')}
             className="hidden h-10 w-10 items-center justify-center rounded-md bg-slate-900 text-white hover:bg-slate-800 sm:flex"
           >
             <LogOut size={18} aria-hidden="true" />
           </button>
           <button
             type="button"
-            aria-label="Open navigation"
+            aria-label={translate('Open navigation')}
             aria-expanded={menuOpen}
             aria-controls="mobile-navigation"
             onClick={onOpenMenu}

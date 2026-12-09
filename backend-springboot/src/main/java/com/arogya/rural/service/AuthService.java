@@ -38,6 +38,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final ResponseMapper responseMapper;
+    private final LocationService locationService;
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
@@ -108,6 +109,7 @@ public class AuthService {
         if (state == null || district == null || taluka == null || village == null) {
             throw new BadRequestException("State, district, taluka, and village are required for patient registration");
         }
+        locationService.requireValidHierarchy(state, district, taluka, village);
 
         Patient patient = new Patient(user);
         patient.setAge(request.getAge());
@@ -139,8 +141,9 @@ public class AuthService {
 
     private Specialization resolveSpecialization(RegisterRequest request) {
         if (request.getSpecializationId() != null) {
+            // An unknown id is a client error, not a reason to file the doctor under General Medicine.
             return specializationRepository.findById(request.getSpecializationId())
-                    .orElseGet(() -> findOrCreateSpecialization(request.getSpecializationName()));
+                    .orElseThrow(() -> new BadRequestException("Invalid specialization"));
         }
 
         String specializationName = trimNullable(request.getSpecializationName());

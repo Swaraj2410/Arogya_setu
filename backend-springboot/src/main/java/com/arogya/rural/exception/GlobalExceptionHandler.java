@@ -80,6 +80,15 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> malformed(Exception e,HttpServletRequest request) { return build(HttpStatus.BAD_REQUEST,"Invalid request format",request); }
     @ExceptionHandler(org.springframework.dao.PessimisticLockingFailureException.class)
     public ResponseEntity<ErrorResponse> contention(Exception e,HttpServletRequest request) { return build(HttpStatus.CONFLICT,"This record is being updated. Refresh and try again.",request); }
+    @ExceptionHandler({org.springframework.web.servlet.resource.NoResourceFoundException.class,
+            org.springframework.web.servlet.NoHandlerFoundException.class})
+    public ResponseEntity<ErrorResponse> unknownRoute(Exception e, HttpServletRequest request) {
+        return build(HttpStatus.NOT_FOUND, "Not found", request);
+    }
+    @ExceptionHandler(org.springframework.web.HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ErrorResponse> methodNotAllowed(Exception e, HttpServletRequest request) {
+        return build(HttpStatus.METHOD_NOT_ALLOWED, "Method not allowed", request);
+    }
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleUnexpected(Exception exception, HttpServletRequest request) {
         var response=build(HttpStatus.INTERNAL_SERVER_ERROR, "Something went wrong. Please retry or provide the reference ID to support.", request);

@@ -16,6 +16,15 @@ export const setAuthToken = (token) => {
   }
 };
 
+// Read the token from storage on every request, so a tab never keeps using a token that another tab removed (logout)
+// or replaced (a different login). localStorage is shared by all tabs of the site.
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('shr-token');
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  else delete config.headers.Authorization;
+  return config;
+});
+
 api.interceptors.response.use(
   (response) => response,
   (error) => {

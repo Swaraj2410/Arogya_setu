@@ -90,15 +90,15 @@ function PrescriptionFragment() {
 }
 
 export default function LandingPage() {
-  const { t } = useLocale();
+  const { t, translate } = useLocale();
 
   return (
     <div className="min-h-screen bg-paper text-slate-950">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-white focus:px-3 focus:py-2 focus:shadow-soft"><T>Skip to content</T></a>
       <header className="sticky top-0 z-30 border-b border-line bg-paper/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:px-6">
-          <Link to="/" aria-label="Arogya Rural home" className="min-w-0"><Brand /></Link>
-          <nav aria-label="Sections" className="hidden items-center gap-6 text-sm font-medium text-slate-600 md:flex">
+          <Link to="/" aria-label={translate('Arogya Rural home')} className="min-w-0"><Brand /></Link>
+          <nav aria-label={translate('Sections')} className="hidden items-center gap-6 text-sm font-medium text-slate-600 md:flex">
             <a href="#problem" className="hover:text-brand-800"><T>Why</T></a>
             <a href="#how" className="hover:text-brand-800"><T>How it works</T></a>
             <a href="#features" className="hover:text-brand-800"><T>Features</T></a>

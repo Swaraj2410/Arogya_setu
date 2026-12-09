@@ -1,7 +1,8 @@
-import { registrationErrors, optionalNumber } from '../utils/registration';
+import { useLocale } from '../state/LocaleContext';
+import { registrationErrors, optionalNumber, PASSWORD_MIN, AGE_MAX } from '../utils/registration';
 import LocalizedText from '../components/LocalizedText';
 import { apiError } from '../utils/apiError';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CheckCircle2, HeartPulse, Mail, MapPinned, Stethoscope, UserRound } from 'lucide-react';
 import Brand from '../components/Brand';
@@ -67,6 +68,7 @@ const reviewLabels = {
 };
 
 export default function RegisterPage() {
+  const { translate } = useLocale();
   const { register } = useAuth();
   const navigate = useNavigate();
   const specializations = useSpecializations();
@@ -85,6 +87,14 @@ export default function RegisterPage() {
   const update = (patch) => setForm((current) => ({ ...current, ...patch }));
 
   const canContinue = () => Object.keys(registrationErrors(form,step)).length === 0;
+  // Once errors are shown, re-check as the user types so each message disappears when its field is fixed.
+  useEffect(() => {
+    if (step < steps.length - 1 && Object.keys(errors).length) setErrors(registrationErrors(form, step));
+  }, [form]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Fields with their own inline message; every other error is listed in the summary box.
+  const inlineErrorKeys = step === 0 ? ['name', 'email', 'password', 'confirmPassword'] : step === 2 ? ['age'] : [];
+  const summaryErrors = Object.entries(errors).filter(([key]) => !inlineErrorKeys.includes(key));
+  const fieldError = (key) => errors[key] && <span role="alert" className="mt-1 block text-xs font-normal text-danger-700"><LocalizedText text={errors[key]} /></span>;
 
   const buildPayload = () => ({
     name: form.name.trim(),
@@ -162,7 +172,7 @@ export default function RegisterPage() {
     <div className="min-h-screen bg-paper text-slate-950">
       <header className="border-b border-line">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:px-6">
-          <Link to="/" aria-label="Arogya Rural home" className="min-w-0">
+          <Link to="/" aria-label={translate('Arogya Rural home')} className="min-w-0">
             <Brand />
           </Link>
           <LanguageSelector compact />
@@ -182,7 +192,7 @@ export default function RegisterPage() {
         </aside>
 
         <section className="rounded-panel border border-line bg-white p-5 sm:p-8">
-          <ol className="mb-8 grid grid-cols-4" aria-label="Registration steps">
+          <ol className="mb-8 grid grid-cols-4" aria-label={translate('Registration steps')}>
             {steps.map((label, index) => {
               const done = index < step;
               const current = index === step;
@@ -212,7 +222,7 @@ export default function RegisterPage() {
               <div className="space-y-5">
                 <div>
                   <h2 className="font-display text-2xl font-semibold text-slate-950"><LocalizedText text="Basic Information" /></h2>
-                  <p className="mt-1 text-sm text-slate-600">Choose the role that matches how you will use Arogya Rural.</p>
+                  <p className="mt-1 text-sm text-slate-600"><LocalizedText text="Choose the role that matches how you will use Arogya Rural." /></p>
                 </div>
                 <fieldset>
                   <legend className="sr-only"><LocalizedText text="I am registering as" /></legend>
@@ -250,6 +260,7 @@ export default function RegisterPage() {
                       className="field-control mt-1.5 h-11"
                       required
                     />
+                    {fieldError('name')}
                   </label>
                   <label className="block text-sm font-medium text-slate-700"> <LocalizedText text="Email" /> <div className="relative mt-1.5">
                       <Mail className="absolute left-3 top-3.5 h-4 w-4 text-slate-400" aria-hidden="true" />
@@ -262,16 +273,19 @@ export default function RegisterPage() {
                         required
                       />
                     </div>
+                    {fieldError('email')}
                   </label>
                   <label className="block text-sm font-medium text-slate-700 sm:col-span-2"> <LocalizedText text="Password" /> <input
                       type={showPassword ? 'text' : 'password'}
                       autoComplete="new-password"
-                      minLength={6}
+                      minLength={PASSWORD_MIN}
                       value={form.password}
                       onChange={(event) => update({ password: event.target.value })}
                       className="field-control mt-1.5 h-11"
                       required
                     />
+                    <span className="mt-1 block text-xs font-normal text-slate-500"><LocalizedText text="At least 10 characters." /></span>
+                    {fieldError('password')}
                   </label>
                   <label className="block text-sm font-medium text-slate-700"><LocalizedText text="Confirm password" /><input type={showPassword ? 'text' : 'password'} autoComplete="new-password" required value={form.confirmPassword} onChange={e=>update({confirmPassword:e.target.value})} className="field-control mt-1.5 h-11" /></label>
                   <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={showPassword} onChange={e=>setShowPassword(e.target.checked)} /><LocalizedText text="Show password" /></label>
@@ -309,7 +323,7 @@ export default function RegisterPage() {
                 {isDoctor && (
                   <div className="grid gap-4 sm:grid-cols-2">
                     {['medicalCouncilName','medicalCouncilRegistrationNumber','registrationState','registrationYear'].map(key => <label key={key} className="block text-sm font-medium text-slate-700">
-                      {{ medicalCouncilName: 'Medical council name', medicalCouncilRegistrationNumber: 'Claimed medical registration number', registrationState: 'Registration state', registrationYear: 'Registration year (optional)' }[key]}
+                      <LocalizedText text={{ medicalCouncilName: 'Medical council name', medicalCouncilRegistrationNumber: 'Claimed medical registration number', registrationState: 'Registration state', registrationYear: 'Registration year (optional)' }[key]} />
                       <input type={key==='registrationYear'?'number':'text'} required={key!=='registrationYear'} maxLength={255} value={form[key]} onChange={e=>update({[key]:e.target.value})} className="field-control mt-1.5 h-11" />
                     </label>)}
                     <label className="block text-sm font-medium text-slate-700"> <LocalizedText text="Specialization" /> <select
@@ -321,7 +335,7 @@ export default function RegisterPage() {
                         <option value=""><LocalizedText text="Select specialization" /></option>
                         {specializations.map((item) => (
                           <option key={item.id} value={item.id}>
-                            {item.name}
+                            {translate(item.name)}
                           </option>
                         ))}
                       </select>
@@ -370,10 +384,13 @@ export default function RegisterPage() {
                     <label className="block text-sm font-medium text-slate-700"> <LocalizedText text="Age" /> <input
                         type="number"
                         min="0"
+                        max={AGE_MAX}
+                        step="1"
                         value={form.age}
                         onChange={(event) => update({ age: event.target.value })}
                         className="field-control mt-1.5 h-11"
                       />
+                      {fieldError('age')}
                     </label>
                     <label className="block text-sm font-medium text-slate-700"> <LocalizedText text="Gender" /> <select
                         value={form.gender}
@@ -440,7 +457,7 @@ export default function RegisterPage() {
                 {isDoctor && <p className="rounded-lg bg-warning-50 p-3 text-sm leading-6 text-warning-700">Your account starts pending. Complete the certificate submission after signing in; practice services require administrator approval.</p>}
               </section>
             )}
-            {Object.keys(errors).length>0 && <div role="alert" className="space-y-1 rounded-lg border border-danger-600/20 bg-danger-50 p-3 text-sm text-danger-700">{Object.entries(errors).map(([key,message])=><p key={key}>{key}: {message}</p>)}<Button variant="secondary" onClick={()=>setStep(0)}><LocalizedText text="Correct details" /></Button></div>}
+            {summaryErrors.length>0 && <div role="alert" className="space-y-1 rounded-lg border border-danger-600/20 bg-danger-50 p-3 text-sm text-danger-700">{summaryErrors.map(([key,message])=><p key={key}><LocalizedText text={reviewLabels[key] || key} />: <LocalizedText text={message} /></p>)}{step === steps.length - 1 && <Button variant="secondary" onClick={()=>setStep(0)}><LocalizedText text="Correct details" /></Button>}</div>}
             {error && <p className="rounded-md border border-danger-600/20 bg-danger-50 px-3 py-2 text-sm font-medium text-danger-700">{error}</p>}
 
             <div className="flex flex-col-reverse gap-3 border-t border-line pt-5 sm:flex-row sm:justify-between">
@@ -449,10 +466,10 @@ export default function RegisterPage() {
                 onClick={() => (step === 0 ? navigate('/login') : setStep((current) => current - 1))}
                 disabled={loading}
               >
-                {step === 0 ? 'Back to login' : 'Back'}
+                <LocalizedText text={step === 0 ? 'Back to login' : 'Back'} />
               </Button>
-              <Button type="submit" loading={loading} disabled={loading || !canContinue()}>
-                {step === steps.length - 1 ? (loading ? 'Creating account...' : 'Create Account') : 'Continue'}
+              <Button type="submit" loading={loading} disabled={loading}>
+                <LocalizedText text={step === steps.length - 1 ? (loading ? 'Creating account...' : 'Create Account') : 'Continue'} />
               </Button>
             </div>
           </form>

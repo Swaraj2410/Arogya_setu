@@ -16,6 +16,7 @@ public class AccountService {
     private final PasswordEncoder encoder;
     private final AuthService auth;
     private final com.arogya.rural.config.FeatureFlags flags;
+    private final LocationService locations;
     @Transactional public UserResponse update(UserPrincipal principal,ProfileUpdateRequest r) {
         var u=users.findById(principal.getId()).orElseThrow(()->new ResourceNotFoundException("Account not found"));
         u.setName(r.getName().trim());
@@ -30,6 +31,7 @@ public class AccountService {
             // Allergies are stored only while the opt-in allergy check is enabled.
             if(flags.isAllergyCheckEnabled() && r.hasField("allergies")) p.setAllergies(trim(r.getAllergies()));
             if(r.getState()!=null || r.getDistrict()!=null || r.getTaluka()!=null || r.getVillage()!=null) {
+                locations.requireValidHierarchy(r.getState(), r.getDistrict(), r.getTaluka(), r.getVillage());
                 p.setState(ProfessionalDetails.required(r.getState()));p.setDistrict(ProfessionalDetails.required(r.getDistrict()));p.setTaluka(ProfessionalDetails.required(r.getTaluka()));p.setVillage(ProfessionalDetails.required(r.getVillage()));
             }
         }

@@ -1,3 +1,4 @@
+import { useLocale } from '../state/LocaleContext';
 import LocalizedText from './LocalizedText';
 import React, { useEffect, useState } from 'react';
 import { fetchDistricts, fetchStates, fetchTalukas, fetchVillages } from '../api/locations';
@@ -41,6 +42,7 @@ export default function LocationSelect({
   inputClassName = defaultInputClassName,
   labelClassName = 'text-sm text-slate-600'
 }) {
+  const { translate } = useLocale();
   // Resolve persisted names back to dataset codes when a form step is revisited.
   const states = useLocationOptions(fetchStates, 'all');
   const state = selectedOption(states.options, value.state);
@@ -79,12 +81,12 @@ export default function LocationSelect({
             disabled={!level.enabled || level.data.loading || level.data.error || level.data.options.length === 0}
           >
             <option value="">
-              {!level.enabled ? `Select ${level.parent} first`
+              {translate(!level.enabled ? `Select ${level.parent} first`
                 : level.data.loading ? `Loading ${level.label.toLowerCase()}s...`
-                  : `Select ${level.label.toLowerCase()}`}
+                  : `Select ${level.label.toLowerCase()}`)}
             </option>
             {level.data.options.map((option) => (
-              <option key={option.code} value={option.code}>{option.name}</option>
+              <option key={option.code} value={option.code}>{translate(option.name)}</option>
             ))}
           </select>
           {level.enabled && level.data.error && (

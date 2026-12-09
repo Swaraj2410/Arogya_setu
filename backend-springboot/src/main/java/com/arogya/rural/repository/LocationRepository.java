@@ -42,4 +42,11 @@ public interface LocationRepository extends JpaRepository<Location, Long> {
     List<LocationOptionResponse> findVillageOptions(@Param("subDistrictCode") Integer subDistrictCode);
 
     boolean existsByVillageCode(Integer villageCode);
+
+    /** Uses idx_locations_village_name; MySQL's default collation makes the comparison case-insensitive. */
+    boolean existsByVillageNameAndSubDistrictNameAndDistrictNameAndStateName(
+            String villageName, String subDistrictName, String districtName, String stateName);
+
+    /** True once any location data is imported (stops at the first row). */
+    boolean existsByIdIsNotNull();
 }

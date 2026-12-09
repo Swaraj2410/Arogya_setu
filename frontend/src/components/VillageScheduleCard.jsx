@@ -16,7 +16,7 @@ export default function VillageScheduleCard({ slot, onBook, onDelete, deleting =
 
   return (
     <Card className={clsx('p-4', cancelled && 'border-dashed bg-paper-sunken/60')}>
-      {cancelled && <p className="mb-3 rounded-md bg-danger-50 px-3 py-2 text-sm font-semibold text-danger-700"><LocalizedText text="Visit cancelled:" /> {slot.cancellationReason}</p>}
+      {cancelled && <p className="mb-3 rounded-md bg-danger-50 px-3 py-2 text-sm font-semibold text-danger-700"><LocalizedText text="Visit cancelled:" /> <LocalizedText text={slot.cancellationReason} /></p>}
       <div className="flex gap-4">
         <DateBlock date={slot.availableDate} tone={relative === 'Today' ? 'brand' : 'default'} />
         <div className="min-w-0 flex-1">
@@ -33,7 +33,7 @@ export default function VillageScheduleCard({ slot, onBook, onDelete, deleting =
           {showDoctor && <h3 className="mt-1.5 text-sm font-semibold text-slate-800">{doctorName}</h3>}
           <p className="mt-0.5 flex items-center gap-1.5 text-sm text-slate-600">
             <Stethoscope size={14} className="text-slate-400" aria-hidden="true" />
-            {getSpecializationName(doctor)}
+            <LocalizedText text={getSpecializationName(doctor)} />
           </p>
           <p className="mt-0.5 flex items-start gap-1.5 text-sm text-slate-600">
             <MapPin size={14} className="mt-1 shrink-0 text-field-700" aria-hidden="true" />

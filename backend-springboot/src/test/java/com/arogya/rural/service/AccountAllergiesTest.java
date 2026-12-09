@@ -35,7 +35,7 @@ class AccountAllergiesTest {
         PatientRepository patients = mock(PatientRepository.class);
         when(users.findById(44L)).thenReturn(Optional.of(user));
         when(patients.findByUserId(44L)).thenReturn(Optional.of(patient));
-        service = new AccountService(users, patients, mock(PasswordEncoder.class), mock(AuthService.class), flags);
+        service = new AccountService(users, patients, mock(PasswordEncoder.class), mock(AuthService.class), flags, mock(LocationService.class));
     }
 
     private ProfileUpdateRequest request(String json) throws Exception {
