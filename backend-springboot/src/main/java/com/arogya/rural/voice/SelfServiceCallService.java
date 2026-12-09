@@ -280,10 +280,22 @@ public class SelfServiceCallService {
             Long id=stored.get(i);String label=available.stream().filter(o->o.id().equals(id)).map(Option::label).findFirst().orElse(SelfServicePhrases.text(lang,"optionGone"));
             text.append(SelfServicePhrases.text(lang,"option",i+1,label));
         }
-        if(stored.isEmpty())text.append(SelfServicePhrases.text(lang,"noOptions"));
+        if(stored.isEmpty())text.append(SelfServicePhrases.text(lang,emptyReason(s)));
         if(start+5<available.size())text.append(SelfServicePhrases.text(lang,"more"));
         if(s.getPage()>0)text.append(SelfServicePhrases.text(lang,"previous"));
         return text+navigation;
+    }
+
+    /**
+     * Why a village list is empty, so the caller is not told to check an address that is already complete.
+     * History and appointment lists, and a profile without a full village address, keep the original phrase.
+     */
+    private String emptyReason(SelfServiceCall s) {
+        if(!"SLOTS".equals(s.getState()) && !"VISITS".equals(s.getState())) return "noOptions";
+        var patient=patients.findById(s.getPatientId()).orElseThrow();
+        if(blank(patient.getState()) || blank(patient.getDistrict()) || blank(patient.getTaluka()) || blank(patient.getVillage())) return "noOptions";
+        // villageSlots already drops visits whose start time has passed; any left here are taken.
+        return "SLOTS".equals(s.getState()) && !villageSlots(s).isEmpty() ? "noOpenSlots" : "noVillageVisits";
     }
 
     private String detail(SelfServiceCall s,String lang) {

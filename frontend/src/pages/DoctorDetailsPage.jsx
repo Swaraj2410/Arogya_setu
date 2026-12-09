@@ -58,7 +58,7 @@ export default function DoctorDetailsPage() {
     load();
   }, [id]);
 
-  const openSlots = useMemo(() => slots.filter((slot) => !slot.isBooked), [slots]);
+  const openSlots = useMemo(() => slots.filter((slot) => !slot.isBooked && !slot.started), [slots]);
   const nextSlot = firstOpenSlot(openSlots);
 
   const handleBook = async (payload) => {

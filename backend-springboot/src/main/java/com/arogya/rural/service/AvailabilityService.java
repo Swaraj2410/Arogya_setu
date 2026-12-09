@@ -75,7 +75,7 @@ public class AvailabilityService {
 
         Set<String> bookedKeys = findBookedSlotKeys(slots);
         return slots.stream()
-                .map(slot -> responseMapper.toAvailabilityResponse(slot, bookedKeys.contains(slotKey(slot))))
+                .map(slot -> withStarted(responseMapper.toAvailabilityResponse(slot, bookedKeys.contains(slotKey(slot))), slot))
                 .toList();
     }
 
@@ -183,6 +183,11 @@ public class AvailabilityService {
             throw new BadRequestException("Missing fields");
         }
         return requestedDoctorId;
+    }
+
+    private AvailabilityResponse withStarted(AvailabilityResponse response, DoctorAvailability slot) {
+        response.setStarted(!java.time.LocalDateTime.of(slot.getAvailableDate(), slot.getStartTime()).isAfter(clinicTime.now()));
+        return response;
     }
 
     private Set<String> findBookedSlotKeys(List<DoctorAvailability> slots) {

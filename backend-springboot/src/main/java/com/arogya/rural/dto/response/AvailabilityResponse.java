@@ -25,6 +25,8 @@ public class AvailabilityResponse {
     @Getter(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
     private boolean booked;
+    /** True once the visit's start time (clinic time) has passed; such a visit can no longer be booked. */
+    private boolean started;
 
     @JsonProperty("Doctor")
     private DoctorResponse doctor;

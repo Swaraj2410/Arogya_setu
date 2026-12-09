@@ -497,4 +497,65 @@ class VoiceWorkflowIntegrationTest {
     @Test void equivalentFollowupApprovalDoesNotCreateDuplicateJob() {
         task();task();assertThat(followups.count()).isEqualTo(1);assertThat(jobs.count()).isEqualTo(1);
     }
+
+    // ---- Calling agent: "no doctor visits" reported although the doctor had published a slot ----
+    @Autowired DoctorLeaveRepository leaveRows;
+
+    /** The reported case: the only village visit has already started and the caller booked it earlier. */
+    @Test void startedVisitBookedByCallerIsExplainedWithoutBlamingTheAddress() {
+        var slot=selfSlot();slot.setAvailableDate(LocalDate.of(2027,2,1)); // 10:00 India time; NOW is 15:30 India time.
+        var own=new Appointment();own.setPatient(patient);own.setDoctor(doctor);own.setAppointmentDate(slot.getAvailableDate());
+        own.setAppointmentTime(slot.getStartTime());own.setStatus(AppointmentStatus.COMPLETED);appointments.save(own);
+        var r=selfCall();press(r.jobId(),r.verificationCode());
+        String visits=press(r.jobId(),"3").prompt();
+        assertThat(visits).contains("Visits that have already started cannot be booked").doesNotContain("village address").doesNotContain("Demo Village");
+        press(r.jobId(),"0");
+        assertThat(press(r.jobId(),"2").prompt()).contains("Visits that have already started cannot be booked").doesNotContain("village address");
+    }
+    @Test void bookedUpcomingVisitIsReportedAsBookedAndListedUnderVisits() {
+        var slot=selfSlot();
+        var own=new Appointment();own.setPatient(patient);own.setDoctor(doctor);own.setAppointmentDate(slot.getAvailableDate());
+        own.setAppointmentTime(slot.getStartTime());own.setStatus(AppointmentStatus.BOOKED);appointments.save(own);
+        var r=selfCall();press(r.jobId(),r.verificationCode());
+        assertThat(press(r.jobId(),"2").prompt()).contains("already booked").contains("then 4").doesNotContain("village address");
+        press(r.jobId(),"0");
+        assertThat(press(r.jobId(),"3").prompt()).contains("Demo Village");
+    }
+    @Test void missingVillageAddressKeepsTheOriginalAddressHint() {
+        selfSlot();patient.setVillage(null);
+        var r=selfCall();press(r.jobId(),r.verificationCode());
+        assertThat(press(r.jobId(),"2").prompt()).contains("village address");
+    }
+    @Test void emptyVillageListIsLocalised() {
+        selfSlot();patient.setVillage("Another Village");
+        var r=selfCall("hi");press(r.jobId(),r.verificationCode());
+        assertThat(press(r.jobId(),"3").prompt()).contains("शुरू हो चुके").doesNotContain("Visits that");
+    }
+    private CallAttempt reminderAttempt() {
+        eligible();var original=appointments.findAll().get(0);workflow.appointmentChanged(original,false);
+        jobs.findAll().get(0).setScheduledAt(NOW);worker.tick();return attempts.findAll().get(0);
+    }
+    @SuppressWarnings("unchecked")
+    @Test void agentSlotSearchExplainsAnEmptyDateAndOffersNextDates() {
+        var a=reminderAttempt();
+        var later=new DoctorAvailability();later.setDoctor(doctor);later.setAvailableDate(LocalDate.of(2027,2,6));later.setStartTime(LocalTime.of(9,0));later.setEndTime(LocalTime.of(9,30));later.setVillage("Synthetic Clinic");availability.save(later);
+        var issued=conversations.simulate(patientUser,a.getId());conversations.connect(issued.token(),issued.callSid());conversations.advance(issued.token(),issued.callSid(),1);
+        var empty=conversations.tool(issued.token(),issued.callSid(),1,"get_available_slots",Map.of("date","2027-02-04"));
+        assertThat((List<?>)empty.get("slots")).isEmpty();
+        assertThat(empty.get("reason")).isEqualTo("NO_SLOTS_ON_DATE");
+        assertThat((List<String>)empty.get("nextDates")).containsExactly("2027-02-06");
+        var found=conversations.tool(issued.token(),issued.callSid(),1,"get_available_slots",Map.of("date","2027-02-06"));
+        assertThat((List<?>)found.get("slots")).hasSize(1);assertThat(found).doesNotContainKey("reason");
+        var leave=new DoctorLeave();leave.setDoctor(doctor);leave.setFromDate(LocalDate.of(2027,2,4));leave.setToDate(LocalDate.of(2027,2,4));leaveRows.save(leave);
+        assertThat(conversations.tool(issued.token(),issued.callSid(),1,"get_available_slots",Map.of("date","2027-02-04")).get("reason")).isEqualTo("DOCTOR_ON_LEAVE");
+    }
+    @Test void agentDateWindowUsesIndiaToday() {
+        // The 90-day window is counted from India's date, the same calendar the model resolves dates in.
+        var a=reminderAttempt();
+        var issued=conversations.simulate(patientUser,a.getId());conversations.connect(issued.token(),issued.callSid());conversations.advance(issued.token(),issued.callSid(),1);
+        LocalDate indiaToday=NOW.atZone(ZoneId.of("Asia/Kolkata")).toLocalDate();
+        assertThat(conversations.tool(issued.token(),issued.callSid(),1,"get_available_slots",Map.of("date",indiaToday.plusDays(90).toString()))).containsKey("slots");
+        assertThatThrownBy(()->conversations.tool(issued.token(),issued.callSid(),1,"get_available_slots",Map.of("date",indiaToday.plusDays(91).toString())))
+            .isInstanceOf(com.arogya.rural.exception.BadRequestException.class);
+    }
 }

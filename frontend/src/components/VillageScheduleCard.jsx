@@ -13,6 +13,8 @@ export default function VillageScheduleCard({ slot, onBook, onDelete, deleting =
   const doctorName = getDoctorName(doctor);
   const relative = getRelativeDayLabel(slot.availableDate);
   const cancelled = slot.status === 'cancelled';
+  // A visit whose start time has passed can no longer be booked (the server rejects past times).
+  const started = Boolean(slot.started) && !cancelled;
 
   return (
     <Card className={clsx('p-4', cancelled && 'border-dashed bg-paper-sunken/60')}>
@@ -27,7 +29,7 @@ export default function VillageScheduleCard({ slot, onBook, onDelete, deleting =
             </p>
             <div className="flex flex-wrap gap-1.5">
               {relative && <Badge label={relative} variant="warm" />}
-              <Badge label={slot.isBooked ? 'Fully Booked' : 'Available'} variant={slot.isBooked ? 'pending' : 'booked'} />
+              <Badge label={slot.isBooked ? 'Fully Booked' : started ? 'Visit started' : 'Available'} variant={slot.isBooked || started ? 'pending' : 'booked'} />
             </div>
           </div>
           {showDoctor && <h3 className="mt-1.5 text-sm font-semibold text-slate-800">{doctorName}</h3>}
@@ -48,7 +50,7 @@ export default function VillageScheduleCard({ slot, onBook, onDelete, deleting =
             <Button variant="danger" size="sm" onClick={() => onDelete(slot)} disabled={slot.isBooked || deleting}> <LocalizedText text="Delete Visit" /> </Button>
           )}
           {onBook && (
-            <Button size="sm" onClick={() => onBook(slot)} disabled={slot.isBooked || cancelled}> <LocalizedText text="Book Appointment" /> </Button>
+            <Button size="sm" onClick={() => onBook(slot)} disabled={slot.isBooked || cancelled || started}> <LocalizedText text="Book Appointment" /> </Button>
           )}
         </div>
       )}

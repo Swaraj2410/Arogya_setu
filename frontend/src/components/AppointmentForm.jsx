@@ -74,7 +74,7 @@ export default function AppointmentForm({ onBook, defaultDoctorId = '', defaultD
       setError('');
       try {
         const data = await fetchAvailability({ doctorId: form.doctorId, date: form.date });
-        setSlots((data || []).filter((slot) => !slot.isBooked));
+        setSlots((data || []).filter((slot) => !slot.isBooked && !slot.started));
       } catch (err) {
         setError(apiError(err, 'We could not load open slots for this doctor.'));
         setSlots([]);

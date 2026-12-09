@@ -42,6 +42,9 @@ public class VoiceConversationService {
     private final ObjectProvider<VoiceInteractionService> interaction;
     private final ObjectProvider<AppointmentService> appointmentService;
     private final Clock clock;
+    private static final ZoneId ZONE=ZoneId.of("Asia/Kolkata");
+    /** Slot dates are India dates; the injected clock is UTC, so "today" must be taken in India time. */
+    private LocalDate today() {return LocalDate.now(clock.withZone(ZONE));}
 
     public record Issued(String token,String callSid,Instant expiresAt) {}
     public Issued simulate(UserPrincipal user,Long attemptId) {
@@ -124,7 +127,7 @@ public class VoiceConversationService {
         var a=attempts.findById(s.getAttemptId()).orElseThrow();var j=jobs.findById(a.getJobId()).orElseThrow();
         return switch(name) {
             case "get_upcoming_appointment" -> appointmentView(source(j));
-            case "get_available_slots" -> Map.of("slots",available(source(j),date(args.get("date"))));
+            case "get_available_slots" -> slotsResult(source(j),date(args.get("date")));
             case "propose_reschedule" -> propose(s,source(j),number(args.get("slotId")));
             case "confirm_reschedule" -> {
                 var p=proposals.findById(text(args.get("proposalId"))).orElseThrow(()->new BadRequestException("Proposal not found"));
@@ -160,10 +163,24 @@ public class VoiceConversationService {
         return Map.of("appointmentId",a.getId(),"doctorId",a.getDoctor().getId(),"date",a.getAppointmentDate(),"time",a.getAppointmentTime(),"timezone","Asia/Kolkata","location",location(a.getState(),a.getDistrict(),a.getTaluka(),a.getVillage()));
     }
     private List<Map<String,Object>> available(Appointment a,LocalDate day) {
-        if(day.isBefore(LocalDate.now(clock)) || day.isAfter(LocalDate.now(clock).plusDays(90))) throw new BadRequestException("Date outside booking window");
+        if(day.isBefore(today()) || day.isAfter(today().plusDays(90))) throw new BadRequestException("Date outside booking window");
         if(leaves.covers(a.getDoctor().getId(),day)) return List.of();
         return slots.findByDoctorIdAndAvailableDateBetween(a.getDoctor().getId(),day,day).stream().filter(x->slotAvailable(a,x))
                 .limit(30).map(x->Map.<String,Object>of("slotId",x.getId(),"date",x.getAvailableDate(),"time",x.getStartTime(),"timezone","Asia/Kolkata","location",slotLocation(x))).toList();
+    }
+    /**
+     * The slots on the asked date. When there are none, also say why and offer up to three later dates
+     * (within 14 days and the booking window) that have open slots, so the caller is not left with a dead end.
+     * The model may only repeat dates from this result.
+     */
+    private Map<String,Object> slotsResult(Appointment a,LocalDate day) {
+        var found=available(a,day);
+        if(!found.isEmpty()) return Map.of("slots",found);
+        String reason=leaves.covers(a.getDoctor().getId(),day)?"DOCTOR_ON_LEAVE":"NO_SLOTS_ON_DATE";
+        LocalDate last=day.plusDays(14).isAfter(today().plusDays(90))?today().plusDays(90):day.plusDays(14);
+        List<String> next=day.isBefore(last)?slots.findByDoctorIdAndAvailableDateBetween(a.getDoctor().getId(),day.plusDays(1),last).stream()
+                .filter(x->slotAvailable(a,x)).map(x->x.getAvailableDate().toString()).distinct().sorted().limit(3).toList():List.of();
+        return Map.of("slots",List.of(),"reason",reason,"nextDates",next);
     }
     private boolean slotAvailable(Appointment a,DoctorAvailability x) {
         return x.getDoctor().getId().equals(a.getDoctor().getId()) && "available".equals(x.getStatus())
@@ -173,7 +190,7 @@ public class VoiceConversationService {
     }
     private Map<String,Object> propose(VoiceConversation s,Appointment a,Long slotId) {
         var x=slots.findById(slotId).orElseThrow(()->new BadRequestException("Slot not found"));
-        if(!slotAvailable(a,x) || x.getAvailableDate().isAfter(LocalDate.now(clock).plusDays(90))) throw new BadRequestException("Slot unavailable");
+        if(!slotAvailable(a,x) || x.getAvailableDate().isAfter(today().plusDays(90))) throw new BadRequestException("Slot unavailable");
         for(var old:proposals.findByConversationIdAndState(s.getId(),"PENDING")) {
             if(old.getSlotId().equals(slotId) && old.getSourceFingerprint().equals(fingerprint(a)) && old.getSlotFingerprint().equals(slotFingerprint(x))) return proposalView(old);
             old.setState("SUPERSEDED");

@@ -76,7 +76,7 @@ export default function AppointmentPage() {
       setError('');
       try {
         const data = await fetchAvailability({ doctorId: rescheduleTarget.doctorId, date: rescheduleForm.date });
-        setSlots((data || []).filter((slot) => !slot.isBooked));
+        setSlots((data || []).filter((slot) => !slot.isBooked && !slot.started));
       } catch (err) {
         setError(apiError(err, 'We could not load open slots.'));
         setSlots([]);
