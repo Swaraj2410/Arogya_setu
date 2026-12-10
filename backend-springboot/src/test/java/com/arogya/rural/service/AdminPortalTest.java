@@ -87,6 +87,28 @@ class AdminPortalTest {
     @Test void suspensionHidesDoctorAndSlotsAndBlocksBookingAndOldJwt() throws Exception {approve();Long id=book();String oldToken=token(provider);actions.account(admin,"doctors",doctor.getId(),true,"Review needed");assertThat(doctorService.listDoctors(null)).noneMatch(d->d.getId().equals(doctor.getId()));assertThat(availability.listAvailability(person,doctor.getId(),null,null,null,null,null)).isEmpty();assertThat(queries.detail("doctors",doctor.getId()).get("futureBookedAppointments")).isEqualTo(1L);assertThat(appointmentRepository.findById(id)).isPresent();CreateAppointmentRequest r=new CreateAppointmentRequest();r.setDoctorId(doctor.getId());r.setAppointmentDate(slot().getAvailableDate());r.setAppointmentTime(slot().getStartTime());assertThatThrownBy(()->appointments.bookAppointment(person,r)).isInstanceOf(AccessDeniedException.class);mvc.perform(get("/api/appointments").header("Authorization",oldToken)).andExpect(status().isForbidden());actions.account(admin,"doctors",doctor.getId(),false,"");assertThat(doctorService.listDoctors(null)).anyMatch(d->d.getId().equals(doctor.getId()));}
     @Test void appointmentAndScheduleFiltersAreDatabaseBacked() throws Exception {approve();book();assertThat(queries.list("appointments",Map.of("doctorId",doctor.getId().toString(),"status","booked","village","Mundikota")).get("total")).isEqualTo(1L);assertThat(queries.list("appointments",Map.of("doctorId",doctor.getId().toString(),"status","completed")).get("total")).isEqualTo(0L);assertThat(queries.list("schedules",Map.of("doctorId",doctor.getId().toString(),"village","Missing")).get("total")).isEqualTo(0L);}
     @Test void completionIsIdempotentWithFeeSnapshotAndPaymentAudit() throws Exception {approve();Long id=book();complete(id);complete(id);var bills=invoices.findAll().stream().filter(i->i.getAppointment().getId().equals(id)).toList();assertThat(bills).hasSize(1);var bill=bills.get(0);doctor.setConsultationFee(new BigDecimal("500.00"));assertThat(bill.getAmount()).isEqualByComparingTo("300.00");assertThat(bill.getConsultationFeeSnapshot()).isEqualByComparingTo("300.00");actions.payment(admin,bill.getId(),"paid");assertThat(bill.getPaymentStatus()).isEqualTo("paid");assertThat(audits.findAll()).anyMatch(a->a.getAction().equals("BILL_STATUS_UPDATED")&&a.getTargetId().equals(bill.getId()));}
+    @Test void documentFormatsAndMissingFilesAreHandled() throws Exception {
+        byte[][] fixtures = {"%PDF-1.4 synthetic".getBytes(), {(byte)255,(byte)216,(byte)255,0}, {(byte)137,80,78,71,13,10,26,10}};
+        String[] names = {"certificate.pdf", "certificate.jpeg", "certificate.png"};
+        String[] mimes = {"application/pdf", "image/jpeg", "image/png"};
+        var otherUser = users.save(new User("Other Doctor", UUID.randomUUID()+"@example.invalid", "unused", Role.DOCTOR));
+        for (int i=0; i<fixtures.length; i++) {
+            var doc = documents.upload(provider,"registration",new MockMultipartFile("file",names[i],mimes[i],fixtures[i]));
+            String path = "/api/admin/doctors/"+doctor.getId()+"/documents/"+doc.getId();
+            for (boolean download : new boolean[]{false,true}) {
+                mvc.perform(get(path).param("download",String.valueOf(download)).header("Authorization",token(admin)))
+                    .andExpect(status().isOk()).andExpect(content().bytes(fixtures[i])).andExpect(content().contentType(mimes[i]))
+                    .andExpect(header().string("Content-Disposition",org.hamcrest.Matchers.startsWith(download?"attachment":"inline")));
+            }
+            mvc.perform(get(path)).andExpect(status().isUnauthorized());
+            mvc.perform(get(path).header("Authorization",token(person))).andExpect(status().isForbidden());
+            mvc.perform(get("/api/doctors/verification/documents/"+doc.getId()).header("Authorization",token(new UserPrincipal(otherUser)))).andExpect(status().isForbidden());
+            mvc.perform(get("/api/admin/doctors/999999/documents/"+doc.getId()).header("Authorization",token(admin))).andExpect(status().isNotFound());
+            Files.delete(directory.resolve(doc.getStoredFileName()));
+            mvc.perform(get(path).header("Authorization",token(admin))).andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("upload it again")));
+        }
+    }
     @Test void documentDownloadRequiresOwnerOrAdmin() throws Exception {var doc=upload();mvc.perform(get("/api/doctors/verification/documents/"+doc.getId())).andExpect(status().isUnauthorized());mvc.perform(get("/api/doctors/verification/documents/"+doc.getId()).header("Authorization",token(person))).andExpect(status().isForbidden());mvc.perform(get("/api/doctors/verification/documents/"+doc.getId()).header("Authorization",token(provider))).andExpect(status().isOk());mvc.perform(get("/api/admin/doctors/"+doctor.getId()+"/documents/"+doc.getId()).header("Authorization",token(admin))).andExpect(status().isOk());}
     @Test void invalidAndOversizedDocumentsRejected() {assertThatThrownBy(()->documents.upload(provider,"registration",new MockMultipartFile("file","bad.pdf","application/pdf","hello".getBytes()))).isInstanceOf(BadRequestException.class);assertThatThrownBy(()->documents.upload(provider,"registration",new MockMultipartFile("file","big.pdf","application/pdf",new byte[5*1024*1024+1]))).isInstanceOf(BadRequestException.class);}
     @Test void verifiedDetailsCannotBeChangedByDoctor() throws Exception {approve();assertThatThrownBy(()->verification.update(provider,request())).isInstanceOf(ConflictException.class);}

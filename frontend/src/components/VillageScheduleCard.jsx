@@ -1,3 +1,4 @@
+import { useSlotClock } from '../state/useSlotClock';
 import LocalizedText from './LocalizedText';
 import React from 'react';
 import clsx from 'clsx';
@@ -9,12 +10,13 @@ import { DateBlock } from './DateBlock';
 import { formatLocation, formatTimeRange, getDoctorName, getRelativeDayLabel, getSpecializationName } from '../utils/formatters';
 
 export default function VillageScheduleCard({ slot, onBook, onDelete, deleting = false, showDoctor = true }) {
+  const now = useSlotClock([slot]);
   const doctor = slot.Doctor || slot.doctor;
   const doctorName = getDoctorName(doctor);
   const relative = getRelativeDayLabel(slot.availableDate);
   const cancelled = slot.status === 'cancelled';
   // A visit whose start time has passed can no longer be booked (the server rejects past times).
-  const started = Boolean(slot.started) && !cancelled;
+  const started = (Boolean(slot.started) || (slot.startsAt && Date.parse(slot.startsAt) <= now)) && !cancelled;
 
   return (
     <Card className={clsx('p-4', cancelled && 'border-dashed bg-paper-sunken/60')}>

@@ -27,6 +27,9 @@ public class AvailabilityResponse {
     private boolean booked;
     /** True once the visit's start time (clinic time) has passed; such a visit can no longer be booked. */
     private boolean started;
+    /** Absolute clinic-time instant so browsers can expire loaded slots in any timezone. */
+    private String startsAt;
+    private String clinicTimeZone;
 
     @JsonProperty("Doctor")
     private DoctorResponse doctor;

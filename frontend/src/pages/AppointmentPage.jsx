@@ -1,3 +1,5 @@
+import { clinicDate, isBookableSlot } from '../utils/availability';
+import { useSlotClock } from '../state/useSlotClock';
 import LocalizedText from '../components/LocalizedText';
 import { useLocale } from '../state/LocaleContext';
 import ConfirmActionModal from '../components/ConfirmActionModal';
@@ -40,7 +42,9 @@ export default function AppointmentPage() {
   const [updatingId, setUpdatingId] = useState(null);
   const [rescheduleTarget, setRescheduleTarget] = useState(null);
   const [rescheduleForm, setRescheduleForm] = useState({ date: '', time: '' });
-  const [slots, setSlots] = useState([]);
+  const [loadedSlots, setSlots] = useState([]);
+  const slotNow = useSlotClock(loadedSlots);
+  const slots = loadedSlots.filter(slot => isBookableSlot(slot, slotNow));
   const [slotsLoading, setSlotsLoading] = useState(false);
 
   const load = async () => {
@@ -152,6 +156,7 @@ export default function AppointmentPage() {
   const handleReschedule = async (event) => {
     event.preventDefault();
     if (!rescheduleTarget || !rescheduleForm.date || !rescheduleForm.time) return;
+    if (!slots.some(slot => slot.startTime === rescheduleForm.time && isBookableSlot(slot))) { setError('This slot is no longer available. Please select another slot.'); return; }
     setUpdatingId(rescheduleTarget.id);
     setError('');
     try {
@@ -204,7 +209,7 @@ export default function AppointmentPage() {
           <form className="grid gap-3 md:grid-cols-[1fr_1fr_auto]" onSubmit={handleReschedule}>
             <label className="block text-sm font-medium text-slate-700"> <LocalizedText text="Date" /> <input
                 type="date"
-                min={getLocalDateISO()}
+                min={clinicDate(loadedSlots)}
                 value={rescheduleForm.date}
                 onChange={(event) => setRescheduleForm({ date: event.target.value, time: '' })}
                 className="field-control mt-1.5 h-11"

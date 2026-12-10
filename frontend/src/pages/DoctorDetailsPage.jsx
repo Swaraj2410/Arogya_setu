@@ -1,3 +1,5 @@
+import { isBookableSlot } from '../utils/availability';
+import { useSlotClock } from '../state/useSlotClock';
 import LocalizedText from '../components/LocalizedText';
 import { apiError } from '../utils/apiError';
 import ProviderIdentification from '../components/ProviderIdentification';
@@ -36,7 +38,9 @@ export default function DoctorDetailsPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [doctor, setDoctor] = useState(null);
-  const [slots, setSlots] = useState([]);
+  const [loadedSlots, setSlots] = useState([]);
+  const slotNow = useSlotClock(loadedSlots);
+  const slots = loadedSlots.filter(slot => isBookableSlot(slot, slotNow));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 

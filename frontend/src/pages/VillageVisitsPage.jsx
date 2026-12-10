@@ -1,3 +1,5 @@
+import { clinicDate, isBookableSlot } from '../utils/availability';
+import { useSlotClock } from '../state/useSlotClock';
 import ConfirmActionModal from '../components/ConfirmActionModal';
 import LocalizedText from '../components/LocalizedText';
 import { useLocale } from '../state/LocaleContext';
@@ -24,13 +26,10 @@ import {
   formatDate,
   formatLocation,
   formatTime,
-  getLocalDateISO,
   hasCompleteLocation,
   locationParams,
   sortSlots
 } from '../utils/formatters';
-
-const today = getLocalDateISO();
 
 export default function VillageVisitsPage({ mode }) {
   const { translate } = useLocale();
@@ -40,6 +39,8 @@ export default function VillageVisitsPage({ mode }) {
   const isDoctor = mode === 'doctor' || role === 'doctor';
   const patientLocation = locationParams(user?.patientProfile || {});
   const [slots, setSlots] = useState([]);
+  const slotNow = useSlotClock(slots);
+  const today = clinicDate(slots);
   const [filters, setFilters] = useState(() => { try { return JSON.parse(sessionStorage.getItem('arogya-visit-filters') || '{}'); } catch { return {}; } });
   const [providerStatus,setProviderStatus] = useState(null);
   const [specializations,setSpecializations] = useState([]);
@@ -86,14 +87,14 @@ export default function VillageVisitsPage({ mode }) {
   }, [filters, isDoctor, user?.doctorId]);
 
   const grouped = useMemo(() => {
-    const upcoming = slots.filter((slot) => slot.availableDate >= today);
-    const past = slots.filter((slot) => slot.availableDate < today);
+    const upcoming = slots.filter((slot) => isDoctor ? !slot.started && (!slot.startsAt || Date.parse(slot.startsAt) > slotNow) : isBookableSlot(slot, slotNow));
+    const past = slots.filter((slot) => slot.started || (slot.startsAt ? Date.parse(slot.startsAt) <= slotNow : slot.availableDate < today));
     return {
       today: upcoming.filter((slot) => slot.availableDate === today),
       upcoming: upcoming.filter((slot) => slot.availableDate !== today),
       past
     };
-  }, [slots]);
+  }, [slots, slotNow, isDoctor, today]);
 
   const handleSubmit = async (event) => {
     event.preventDefault();

@@ -1,3 +1,5 @@
+import { clinicDate, isBookableSlot } from '../utils/availability';
+import { useSlotClock } from '../state/useSlotClock';
 import LocalizedText from './LocalizedText';
 import { apiError } from '../utils/apiError';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -13,19 +15,21 @@ import {
   formatDate,
   formatShortLocation,
   formatTimeRange,
-  getLocalDateISO,
   getDoctorName,
   getSpecializationName,
   normalizeDoctor
 } from '../utils/formatters';
 
-const today = getLocalDateISO();
+
 
 export default function AppointmentForm({ onBook, defaultDoctorId = '', defaultDate = '', defaultTime = '', compact = false }) {
   const { user } = useAuth();
   const toast = useToast();
   const [doctors, setDoctors] = useState([]);
-  const [slots, setSlots] = useState([]);
+  const [loadedSlots, setSlots] = useState([]);
+  const slotNow = useSlotClock(loadedSlots);
+  const today = clinicDate(loadedSlots);
+  const slots = loadedSlots.filter(slot => isBookableSlot(slot, slotNow));
   const [loading, setLoading] = useState(true);
   const [slotsLoading, setSlotsLoading] = useState(false);
   const [booking, setBooking] = useState(false);
@@ -104,6 +108,7 @@ export default function AppointmentForm({ onBook, defaultDoctorId = '', defaultD
   const handleSubmit = async (event) => {
     event.preventDefault();
     if (!form.doctorId || !form.date || !form.time) return;
+    if (!slots.some(slot => slot.startTime === form.time && isBookableSlot(slot))) { setError('This slot is no longer available. Please select another slot.'); return; }
     setBooking(true);
     setSuccess(null);
     try {

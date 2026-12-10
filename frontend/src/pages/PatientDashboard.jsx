@@ -1,3 +1,5 @@
+import { isBookableSlot } from '../utils/availability';
+import { useSlotClock } from '../state/useSlotClock';
 import LocalizedText from '../components/LocalizedText';
 import { apiError } from '../utils/apiError';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -43,12 +45,14 @@ export default function PatientDashboard() {
   const [appointments, setAppointments] = useState([]);
   const [records, setRecords] = useState([]);
   const [doctors, setDoctors] = useState([]);
-  const [villageSchedules, setVillageSchedules] = useState([]);
+  const [loadedSchedules, setVillageSchedules] = useState([]);
   const [notifications, setNotifications] = useState([]);
   const [doctorSlots, setDoctorSlots] = useState({});
   const [loading, setLoading] = useState(true);
   const [scheduleLoading, setScheduleLoading] = useState(true);
   const [error, setError] = useState('');
+  const slotNow = useSlotClock([...loadedSchedules, ...Object.values(doctorSlots).flat()]);
+  const villageSchedules = loadedSchedules.filter(slot => isBookableSlot(slot, slotNow));
 
   const patientProfile = user?.patientProfile || {};
   const patientId = user?.patientId || patientProfile.id;

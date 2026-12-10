@@ -1,3 +1,4 @@
+import { useSlotClock } from '../state/useSlotClock';
 import LocalizedText from '../components/LocalizedText';
 import { useLocale } from '../state/LocaleContext';
 import { apiError } from '../utils/apiError';
@@ -23,6 +24,7 @@ export default function DoctorsPage() {
   const specializations = useSpecializations();
   const [doctors, setDoctors] = useState([]);
   const [slotsByDoctor, setSlotsByDoctor] = useState({});
+  const slotNow = useSlotClock(Object.values(slotsByDoctor).flat());
   const [filters, setFilters] = useState({ q: '', specializationId: '', location: '', availableOnly: false });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -69,7 +71,7 @@ export default function DoctorsPage() {
       if (location && !formatLocation(next || {}).toLowerCase().includes(location)) return false;
       return true;
     });
-  }, [doctors, filters, slotsByDoctor]);
+  }, [doctors, filters, slotsByDoctor, slotNow]);
 
   return (
     <DashboardLayout role={user?.role || 'patient'} title="Find Doctors" subtitle="Search doctors and view published village schedules">

@@ -1,3 +1,4 @@
+import { isBookableSlot } from './availability.js';
 const uiLocale = () => ({en:'en-IN', hi:'hi-IN', mr:'mr-IN'}[globalThis.localStorage?.getItem('arogya-language')] || 'en-IN');
 export const LOCATION_FIELDS = ['state', 'district', 'taluka', 'village'];
 
@@ -116,7 +117,7 @@ export const sortAppointments = (items = []) =>
     `${a.appointmentDate || ''} ${a.appointmentTime || ''}`.localeCompare(`${b.appointmentDate || ''} ${b.appointmentTime || ''}`)
   );
 
-export const firstOpenSlot = (slots = []) => sortSlots(slots).find((slot) => !slot.isBooked);
+export const firstOpenSlot = (slots = []) => sortSlots(slots).find((slot) => isBookableSlot(slot));
 
 export const getAppointmentLocation = (appointment = {}) => {
   const doctor = appointment.Doctor || appointment.doctor || {};

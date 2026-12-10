@@ -26,8 +26,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * A village visit whose start time has passed is still listed (doctors and patients see today's schedule),
- * but is flagged as started so the portal stops offering a booking the server would reject.
+ * Patients receive only bookable slots; providers retain historical schedule access.
  */
 @SpringBootTest
 @ActiveProfiles("test")
@@ -39,10 +38,14 @@ class AvailabilityStartedTest {
     @Autowired PatientRepository patients;
     @Autowired SpecializationRepository specializations;
     @Autowired UserRepository users;
-    @Autowired ClinicTime clinicTime;
+    @org.springframework.boot.test.mock.mockito.MockBean ClinicTime clinicTime;
 
     @Test
     void startedVisitIsFlaggedAndUpcomingVisitIsNot() {
+        var date = java.time.LocalDate.of(2026, 12, 10);
+        org.mockito.Mockito.when(clinicTime.today()).thenReturn(date);
+        org.mockito.Mockito.when(clinicTime.now()).thenReturn(date.atTime(12, 0));
+        org.mockito.Mockito.when(clinicTime.zone()).thenReturn(java.time.ZoneId.of("Asia/Kolkata"));
         var du = users.save(new User("Synthetic Doctor", UUID.randomUUID() + "@example.invalid", "unused", Role.DOCTOR));
         var doctor = new Doctor(du, specializations.save(new Specialization("Started Test " + UUID.randomUUID())));
         doctor.setVerificationStatus("verified");
@@ -51,13 +54,19 @@ class AvailabilityStartedTest {
         patients.save(new Patient(pu));
 
         var started = slot(doctor, clinicTime.today(), LocalTime.MIDNIGHT);
+        var yesterday = slot(doctor, date.minusDays(1), LocalTime.NOON);
+        var boundary = slot(doctor, date, LocalTime.NOON);
+        var future = slot(doctor, date, LocalTime.of(12, 1));
         var upcoming = slot(doctor, clinicTime.today().plusDays(1), LocalTime.of(10, 0));
 
         var listed = availability.listAvailability(new UserPrincipal(pu), doctor.getId(), null, null, null, null, null);
-        assertThat(listed).extracting(AvailabilityResponse::getId).containsExactly(started.getId(), upcoming.getId());
-        assertThat(listed.get(0).isStarted()).isTrue();
-        assertThat(listed.get(1).isStarted()).isFalse();
-        assertThat(listed).allSatisfy(r -> assertThat(r.isBooked()).isFalse());
+        assertThat(listed).extracting(AvailabilityResponse::getId).containsExactly(future.getId(), upcoming.getId());
+        assertThat(listed).allSatisfy(r -> { assertThat(r.isStarted()).isFalse(); assertThat(r.isBooked()).isFalse(); });
+        assertThat(listed.get(0).getStartsAt()).isEqualTo("2026-12-10T06:31:00Z");
+        assertThat(availability.listAvailability(new UserPrincipal(pu), doctor.getId(), date.minusDays(1), null, null, null, null)).isEmpty();
+        var history = availability.listAvailability(new UserPrincipal(du), doctor.getId(), null, null, null, null, null);
+        assertThat(history).extracting(AvailabilityResponse::getId).contains(started.getId(), yesterday.getId(), boundary.getId());
+
     }
 
     private DoctorAvailability slot(Doctor doctor, java.time.LocalDate date, LocalTime start) {

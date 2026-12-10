@@ -52,7 +52,8 @@ public class VerificationDocumentService {
         if(user.getRole()!=Role.ADMIN && !doc.getDoctor().getUser().getId().equals(user.getId())) throw new AccessDeniedException("Document access denied");
         return doc;
     }
-    public byte[] read(DoctorVerificationDocument doc) throws IOException { return Files.readAllBytes(safePath(doc.getStoredFileName())); }
+    public byte[] read(DoctorVerificationDocument doc) throws IOException { try { return Files.readAllBytes(safePath(doc.getStoredFileName())); }
+        catch (NoSuchFileException e) { throw new ResourceNotFoundException("The stored document is unavailable. The doctor must upload it again or an administrator must restore it from backup."); } }
     @Transactional
     public void delete(UserPrincipal user,Long id) {
         Doctor d=verification.lock(verification.own(user).getId()); verification.editable(d);

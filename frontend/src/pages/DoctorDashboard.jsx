@@ -1,3 +1,5 @@
+import { clinicDate } from '../utils/availability';
+import { useSlotClock } from '../state/useSlotClock';
 import { useLocale } from '../state/LocaleContext';
 import LocalizedText from '../components/LocalizedText';
 import { apiError } from '../utils/apiError';
@@ -30,7 +32,7 @@ import { createRecord, fetchRecords } from '../api/records';
 import { useAuth } from '../state/AuthContext';
 import { formatDate, formatTime, getLocalDateISO, getPatientName, sortAppointments, sortSlots, timeToMinutes } from '../utils/formatters';
 
-const today = getLocalDateISO();
+
 
 export default function DoctorDashboard() {
   const { translate } = useLocale();
@@ -40,6 +42,8 @@ export default function DoctorDashboard() {
   const [appointments, setAppointments] = useState([]);
   const [records, setRecords] = useState([]);
   const [availability, setAvailability] = useState([]);
+  const slotNow = useSlotClock(availability);
+  const today = clinicDate(availability);
   const [activeVisit, setActiveVisit] = useState(null);
   const [visitForm, setVisitForm] = useState({
     diagnosis: '',
@@ -87,7 +91,7 @@ export default function DoctorDashboard() {
 
   const bookedAppointments = appointments.filter((item) => item.status === 'booked');
   const todayAppointments = bookedAppointments.filter((item) => item.appointmentDate === today);
-  const upcomingVisits = availability.filter((slot) => slot.availableDate >= today);
+  const upcomingVisits = availability.filter((slot) => slot.status !== 'cancelled' && !slot.started && (!slot.startsAt || Date.parse(slot.startsAt) > slotNow));
   const todayVisits = upcomingVisits.filter((slot) => slot.availableDate === today);
 
   const stats = [

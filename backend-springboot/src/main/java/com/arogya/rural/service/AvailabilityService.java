@@ -76,6 +76,7 @@ public class AvailabilityService {
         Set<String> bookedKeys = findBookedSlotKeys(slots);
         return slots.stream()
                 .map(slot -> withStarted(responseMapper.toAvailabilityResponse(slot, bookedKeys.contains(slotKey(slot))), slot))
+                .filter(slot -> currentUser.getRole() != Role.PATIENT || (!slot.isStarted() && !slot.isBooked()))
                 .toList();
     }
 
@@ -124,7 +125,7 @@ public class AvailabilityService {
         availability.setVillage(requiredLocation(request.getVillage()));
 
         DoctorAvailability saved = availabilityRepository.save(availability);
-        return responseMapper.toAvailabilityResponse(saved, false);
+        return withStarted(responseMapper.toAvailabilityResponse(saved, false), saved);
     }
 
     @Transactional
@@ -186,7 +187,10 @@ public class AvailabilityService {
     }
 
     private AvailabilityResponse withStarted(AvailabilityResponse response, DoctorAvailability slot) {
-        response.setStarted(!java.time.LocalDateTime.of(slot.getAvailableDate(), slot.getStartTime()).isAfter(clinicTime.now()));
+        var start = java.time.LocalDateTime.of(slot.getAvailableDate(), slot.getStartTime());
+        response.setStarted(!start.isAfter(clinicTime.now()));
+        response.setStartsAt(start.atZone(clinicTime.zone()).toInstant().toString());
+        response.setClinicTimeZone(clinicTime.zone().getId());
         return response;
     }
 
